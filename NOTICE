@@ -62,10 +62,34 @@ All six agents:
   P5  code-reviewer: default scope changed from unstaged changes (`git diff`)
       to unstaged and staged changes (`git diff` and `git diff --cached`).
 
-  P6  prompts/review-pr.md: upstream command kept verbatim as a Pi prompt
-      template; only a change notice was added to the frontmatter,
-      and `allowed-tools` was renamed to Pi tools (Bash, Glob, Grep, Read,
-      Task -> bash, find, grep, read, subagent).
+  P6  prompts/review-pr.md: the upstream command rewritten as a Pi prompt
+      template for pi-subagents. The structure and most of the text are
+      upstream's. Changes:
+      - Frontmatter: change notice added; `allowed-tools` removed (Pi prompt
+        templates do not use it); `argument-hint` extended with `[parallel]`
+        and `[scope]`.
+      - Step 1 accepts a review scope in the arguments (commit range, base
+        ref, PR number, or paths) and stops when there is nothing to review.
+      - Step 6 requires reading the agents' full reports, not truncated
+        previews.
+      - The command is named `/review-pr` instead of
+        `/pr-review-toolkit:review-pr`; `/agents` became `/subagents`;
+        CLAUDE.md references also name AGENTS.md.
+      - Running the command is stated to be the request to delegate.
+      - Step 3 also lists staged files (`git diff --cached --name-only`).
+      - Step 4 maps each aspect to one agent in a table. `all` runs only the
+        read-only reviewers; code-simplifier runs only when `simplify` is
+        named.
+      - Step 5 launches agents with the pi-subagents `subagent` tool
+        (sequential: one call per agent; parallel: the `parallel` named
+        workflow), requires the review scope in every task, and keeps
+        code-simplifier out of parallel batches.
+      - Only this package's six agents are used. pi-subagents' own review
+        features (the builtin `reviewer` agent, `/parallel-review`,
+        `/review-loop`, the `review` named workflow) are not used, and their
+        output format (P0/P1/P2, merge verdict, autofix) is not adopted.
+      - Notes: models come from `subagents.agentOverrides`; the reviewers are
+        read-only.
 
 Files original to this package: README.md,
 CHANGELOG.md, NOTICE, package.json, and docs/. They are also licensed under the

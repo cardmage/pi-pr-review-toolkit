@@ -4,7 +4,7 @@
 
 ![AI generated, not reviewed by a human](https://img.shields.io/badge/AI%20generated-not%20reviewed%20by%20a%20human-orange)
 
-Claude Code's [pr-review-toolkit](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/pr-review-toolkit) review agents and `/review-pr` command, packaged for [Pi](https://github.com/earendil-works/pi) and [pi-subagents](https://github.com/nicobailon/pi-subagents).
+Claude Code's [pr-review-toolkit](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/pr-review-toolkit) review agents and `/review-pr` command, packaged for [Pi](https://github.com/earendil-works/pi) and [pi-subagents](https://pi.dev/packages/pi-subagents).
 
 This package contains no code, only agent definitions, one prompt template, and documentation.
 
@@ -17,18 +17,20 @@ This package contains no code, only agent definitions, one prompt template, and 
 | `type-design-analyzer` | Type invariants and encapsulation | Four ratings, 1-10 each |
 | `code-simplifier` | Clarity and consistency, preserving behavior | **Edits files** in the given scope |
 
-> **한국어 요약:** Claude Code의 pr-review-toolkit 리뷰 에이전트 6개와 `/review-pr` 명령을 Pi(pi-subagents)에서 쓰게 해 주는 패키지입니다. pi-subagents를 먼저 설치한 뒤 `pi install npm:pi-pr-review-toolkit`으로 설치하고, `/review-pr`로 실행합니다(예: `/review-pr tests errors`, `/review-pr all parallel`). 리뷰어 5개는 읽기 전용이고, `code-simplifier`는 코드를 직접 고칩니다. 모델은 패키지에 고정되어 있지 않으므로 아래 "Recommended model settings"처럼 `agentOverrides`로 지정하세요.
+> **한국어 요약:** Claude Code의 pr-review-toolkit 리뷰 에이전트 6개와 `/review-pr` 명령을 Pi(pi-subagents)에서 쓰게 해 주는 패키지입니다. 이름이 비슷한 패키지가 여럿 있으니 반드시 스코프 없는 npm 패키지 [`pi-subagents`](https://pi.dev/packages/pi-subagents)(Nico Bailon)를 먼저 설치한 뒤 `pi install npm:pi-pr-review-toolkit`으로 설치하고, `/review-pr`로 실행합니다(예: `/review-pr tests errors`, `/review-pr all parallel`). 리뷰어 5개는 읽기 전용이고, `code-simplifier`는 코드를 직접 고칩니다. pi-subagents에 들어 있는 `/parallel-review`, `/review-loop`, 내장 `reviewer`와는 이름이 겹치지 않고 서로 건드리지 않습니다. 모델은 패키지에 고정되어 있지 않으므로 아래 "Recommended model settings"처럼 `agentOverrides`로 지정하세요.
 
 ## Requirements
 
-- Pi (tested with pi-coding-agent 1.4.0)
-- pi-subagents 0.84.0 or later, installed first:
+- Pi 1.2.0 or later, the minimum that pi-subagents needs (checked with pi-coding-agent 1.5.2)
+- [pi-subagents](https://pi.dev/packages/pi-subagents) 0.84.0 or later (checked with 0.84.0 and 0.88.1), installed first:
 
   ```bash
   pi install npm:pi-subagents
   ```
 
 pi-subagents is an extension you install once at the user level; this package does not bundle or install it.
+
+**Which pi-subagents.** This means the unscoped npm package `pi-subagents` by Nico Bailon ([nicobailon/pi-subagents](https://github.com/nicobailon/pi-subagents)). Other Pi packages have similar names, for example `@tintinweb/pi-subagents`. They are different extensions and this package does not support them: the agents here use pi-subagents' agent format, they are registered through its `pi.subagents.agents` manifest key, and `/review-pr` calls its `subagent` tool.
 
 ## Install
 
@@ -46,23 +48,40 @@ Check that the agents are registered: `/subagents`, or ask the agent to run `sub
 
 ## Usage
 
-The `/review-pr` prompt template is the entry point. It is the upstream `/review-pr` command, verbatim. Pi substitutes your arguments for `$ARGUMENTS`, as Claude Code does.
+The `/review-pr` prompt template is the entry point. It is the upstream `/review-pr` command, rewritten for Pi and the pi-subagents `subagent` tool. Pi substitutes your arguments for `$ARGUMENTS`, as Claude Code does.
 
 | You type | What runs |
 |---|---|
-| `/review-pr` | All applicable reviewers |
+| `/review-pr` | All applicable reviewers (read-only) |
 | `/review-pr tests errors` | Only `pr-test-analyzer` and `silent-failure-hunter` |
 | `/review-pr comments` | Only `comment-analyzer` |
 | `/review-pr simplify` | `code-simplifier` (edits files) |
 | `/review-pr all parallel` | All applicable reviewers at once |
 
-Aspects: `code`, `errors`, `tests`, `comments`, `types`, `simplify`, `all` (default). The command runs agents one at a time unless you add `parallel`.
+Aspects: `code`, `errors`, `tests`, `comments`, `types`, `simplify`, `all` (default). `all` means the five read-only reviewers that apply to the change.
 
-**Scope.** As upstream: the command looks at `git status`, `git diff --name-only`, and `gh pr view`.
+- **`parallel`.** The command runs agents one at a time unless you add `parallel`. With it, the reviewers run together through pi-subagents' `parallel` workflow.
+- **`simplify`.** `code-simplifier` edits files, so it runs only when you name `simplify`. It is never part of `all` or of a parallel batch. If you combine it with other aspects, it runs alone after the reviewers.
+
+**Scope.** By default the command reviews the working-tree changes (`git status`, `git diff`, `git diff --cached`). If there are none, it reviews the current branch's PR when `gh pr view` finds one. To review something else, add it to the arguments: a commit range, a base ref, a PR number, or paths. For example, `/review-pr all parallel main..HEAD`.
 
 **Result.** A `# PR Review Summary` with Critical, Important, Suggestions, Strengths, and Recommended Action. Each finding is tagged with the agent and `file:line`.
 
 You can also call a single agent directly, for example "run silent-failure-hunter on my uncommitted changes".
+
+## Next to pi-subagents' own review commands
+
+pi-subagents has its own review features. This package does not replace or change them, and no command or agent names overlap, so you can use both in the same session.
+
+| | This package | pi-subagents |
+|---|---|---|
+| Command | `/review-pr` | `/parallel-review`, `/review-loop` |
+| Agents | The six agents above | Builtin `reviewer` (plus `worker` in `/review-loop`) |
+| What is reviewed | Fixed aspects, one checklist per agent | Angles chosen for each change |
+| Result | PR Review Summary: Critical, Important, Suggestions | P0/P1/P2 findings and a merge verdict |
+| Fixes | Only `code-simplifier`, when you ask for `simplify` | `autofix`, or a worker pass in `/review-loop` |
+
+`/review-pr all parallel` is not `/parallel-review`. It runs this package's agents at the same time and keeps the `/review-pr` result format. The template tells the parent agent not to use `/parallel-review`, `/review-loop`, the `review` named workflow, or the builtin `reviewer` for this command.
 
 ## Recommended model settings
 
@@ -105,11 +124,16 @@ subagent({ action: "eject", agent: "code-reviewer" })
 - **Invocation:** the agents are not advertised and Pi does not launch them proactively. Use `/review-pr` or ask for an agent by name.
 - **Project instructions:** agents receive the project's AGENTS.md/CLAUDE.md (`inheritProjectContext: true`), and "CLAUDE.md" in the prompts also means AGENTS.md.
 - **Tools:** reviewers get `read, grep, find, ls, bash`; `code-simplifier` also gets `edit, write`. Reviewers are told to use bash read-only. This is an instruction, not a sandbox.
-- **Prompt patches (P1-P6):** project-specific rules in `silent-failure-hunter` (Sentry, Statsig, `errorIds.ts`) and `code-simplifier` (hard-coded TypeScript/React style) are replaced with "follow the project's own conventions", and `code-reviewer` also reviews staged changes by default. See [NOTICE](NOTICE) for the full list.
+- **Parallel runs:** `parallel` uses pi-subagents' `parallel` workflow instead of Claude Code's Task tool.
+- **`simplify`:** `code-simplifier` runs only when you name `simplify`. Upstream lists it as a step "after passing review"; here a plain `/review-pr` never edits files.
+- **Prompt patches (P1-P6):** project-specific rules in `silent-failure-hunter` (Sentry, Statsig, `errorIds.ts`) and `code-simplifier` (hard-coded TypeScript/React style) are replaced with "follow the project's own conventions", `code-reviewer` also reviews staged changes by default, and `/review-pr` is rewritten for pi-subagents and kept apart from its own review workflows. See [NOTICE](NOTICE) for the full list.
 
 ## Troubleshooting
 
-- **The parent refuses to launch subagents.** Add a line to your AGENTS.md such as: "/review-pr may launch its review subagents."
+- **The parent refuses to launch subagents.** `/review-pr` states that running it is your request to launch the review agents. If the parent still refuses, add a line to your AGENTS.md such as: "/review-pr may launch its review subagents."
+- **The `subagent` tool is missing.** A new session can start with only pi-subagents' `subagents_enable` loader. The parent calls it, and `subagent` is available from the next request, so run `/review-pr` again if the first run stopped there. For a session recorded before pi-subagents was installed, see `toolActivation` in the [pi-subagents configuration docs](https://github.com/nicobailon/pi-subagents/blob/main/docs/configuration.md).
+- **`pi -p "/review-pr ..."` from Git Bash on Windows does nothing useful.** Git Bash rewrites the leading `/review-pr` into a Windows path before Pi sees it. Run it from PowerShell, or prefix the command with `MSYS_NO_PATHCONV=1`.
+- **The result has P0/P1/P2 labels or a merge verdict.** The parent followed pi-subagents' `/parallel-review` instead of this command. Run `/review-pr` again and name the aspects, for example `/review-pr code errors parallel`.
 - **`Unknown agent` or the agents are missing.** Run `/reload`. `subagent({ action: "doctor" })` reports discovery problems.
 - **Model resolution errors.** Use exact ids from `subagent({ action: "models" })` in `agentOverrides`.
 

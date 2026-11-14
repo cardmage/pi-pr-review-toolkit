@@ -5,7 +5,7 @@
 코드 없는 패키지를 유지하기 위해 동기화는 아래 절차를 손으로 따른다(plan D12).
 
 - 현재 기준 커밋: `30202c767cfaf325212b3921ab484f83adaec850` (2026-10-26)
-- 기준 커밋이 적힌 곳: 각 파생 파일 맨 위 YAML 주석(`@30202c7`), `NOTICE`, `README.md`, 이 문서
+- 기준 커밋이 적힌 곳: 각 파생 파일 맨 위 YAML 주석(`@30202c7`), `NOTICE`, `README.md`, `README.ko.md`, 이 문서
 - 마지막 upstream 확인: 2026-11-15, 변경 없음. 저장소 HEAD(`b5b01ac`)의 `plugins/pr-review-toolkit` 트리 해시가 기준 커밋과 같다(`a530148`).
 - 마지막 pi-subagents 호환성 확인: 2026-11-15, pi-subagents 0.84.0과 0.88.1, pi-coding-agent 1.5.2 (6절)
 
@@ -67,12 +67,12 @@ diff -u /tmp/cpo/plugins/pr-review-toolkit/commands/review-pr.md prompts/review-
 
 - 파생 파일 7개 맨 위 주석의 `@30202c7`
 - `NOTICE`의 `Base commit`과 날짜
-- `README.md`의 License and attribution 절
+- `README.md`의 License and attribution 절, `README.ko.md`의 라이선스와 출처 절
 - 이 문서 맨 위
 - `CHANGELOG.md`에 새 버전 항목
 
 ```bash
-grep -rn '30202c7' agents prompts NOTICE README.md docs/SYNC.md
+grep -rn '30202c7' agents prompts NOTICE README.md README.ko.md docs/SYNC.md
 ```
 
 ## 5. 검증 다시 돌리기
@@ -144,4 +144,6 @@ grep -nE 'name: "(review|run-ci|parallel)"' package/src/workflows/workflow-resou
   PISUB=/tmp/pisub/package node --input-type=module -e '...'   # 5절의 스크립트, 저장소 루트에서 실행
   ```
 
-- 확인한 버전을 `README.md`의 Requirements, `CHANGELOG.md`, 이 문서 맨 위에 적는다.
+- 확인한 버전을 `README.md`의 Requirements, `README.ko.md`의 요구 사항, `CHANGELOG.md`, 이 문서 맨 위에 적는다.
+
+`README.md`를 고치면 `README.ko.md`도 같은 내용으로 고친다.
